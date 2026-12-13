@@ -1,42 +1,97 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A browser-local CSV product import checker. Find duplicate SKUs, fix missing titles and invalid prices, and export a clean file.">
-  <title>Import Check — A cleaner start for your store</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23275c4d'/%3E%3Cpath d='m11 21 6 6 13-14' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Review a product CSV in your browser. Fix duplicate SKUs, blank titles and invalid prices before a store import.">
+  <title>Import Check | Product CSV checker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2319483d'/%3E%3Cpath d='m10 20 6 6 14-14' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <script defer src="core.js"></script><script defer src="app.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="./"><span class="brand-icon">✓</span> Import Check<span class="demo-label">PORTFOLIO DEMO</span></a><span class="local"><span></span> Your data stays in this browser</span></header>
-  <main>
-    <section class="intro"><div><p class="eyebrow">A CLEANER START FOR YOUR STORE</p><h1>Good data. Smooth moves.</h1><p class="lead">Catch product data problems before your next store migration.<br>Review, fix and export your CSV — all in one place.</p></div><div class="intro-note"><span class="note-icon">↗</span><p>One file. Fewer surprises.<small>No account. No upload to a server.</small></p></div></section>
-    <nav class="steps" aria-label="Workflow"><span><b>1</b> Add your CSV</span><i></i><span class="current"><b>2</b> Review & fix</span><i></i><span><b>3</b> Export with confidence</span></nav>
+  <header class="topbar">
+    <a class="brand" href="#workspace"><span aria-hidden="true" class="brand-icon">✓</span>Import Check</a>
+    <span class="local">Runs in your browser</span>
+  </header>
+  <main id="workspace">
+    <div class="intro">
+      <h1>Product CSV checker</h1>
+      <p>Find duplicate SKUs, missing titles and invalid prices before a store import.</p>
+    </div>
     <div class="workspace">
-      <aside class="source card">
-        <div class="section-label">01 / SOURCE FILE</div><h2>Start with your products</h2><p class="muted">Upload a CSV or paste a few rows below.</p>
-        <label class="upload" for="csv-file"><span class="upload-icon">↑</span><strong>Choose a CSV file</strong><span>UTF-8 · comma-separated · up to 2 MB</span><input id="csv-file" type="file" accept=".csv,text/csv"></label>
-        <div class="or"><span></span> or paste CSV <span></span></div>
-        <label for="csv-text" class="sr-only">CSV contents</label><textarea id="csv-text" spellcheck="false" placeholder="SKU,Title,Price&#10;MUG-01,Everyday mug,18.00"></textarea>
-        <div class="source-actions"><button id="audit" class="primary">Check my file <span>→</span></button><button id="sample" class="text-button">Try sample</button></div>
-        <p id="source-error" class="error" role="alert" hidden></p><p id="source-message" class="source-message" aria-live="polite"></p>
-        <details><summary>What does this check?</summary><p>Required fields: SKU, Title and Price. Also accepts Product SKU / Stock Code / Item Code, Name / Product Name / Product Title, and Regular Price / Unit Price / Selling Price.</p><p>SKUs must be unique (ignoring case and surrounding spaces). Titles cannot be blank. Prices must be zero or positive, using a dot and up to two decimal places. Extra columns are preserved.</p><p>CSV structure is checked before loading. This does not check store-specific import rules, tax, inventory or image URLs.</p></details>
-        <div class="privacy"><span>⌁</span><p><strong>Private by design</strong><br>Files are processed locally. Nothing is sent or saved. Refresh to clear your session.</p></div>
-      </aside>
-      <section class="review" aria-label="Product review">
-        <div class="stats"><div class="stat"><span>Products checked</span><strong id="total">0</strong><small>in your current file</small></div><div class="stat flagged"><span>Need attention</span><strong id="flagged">0</strong><small id="issue-count">no issues found</small></div><div class="stat ready"><span>Ready to go</span><strong id="ready">0</strong><small>passed all three checks</small></div></div>
-        <div class="card review-card"><div class="review-heading"><div><div class="section-label">02 / REVIEW & FIX</div><h2>Your product checklist</h2><p class="muted" id="filename">Sample catalog · synthetic product data</p></div><span class="file-badge">CSV</span></div>
-          <div class="toolbar"><div class="tabs" aria-label="Filter products"><button id="all-tab" class="selected" aria-pressed="true">All products <span id="all-count">0</span></button><button id="issues-tab" aria-pressed="false">Needs attention <span id="attention-count">0</span></button></div><span class="edit-hint">Click a field to edit</span></div>
-          <p class="mobile-table-note">Scroll sideways to review all fields →</p>
-          <div class="table-wrap"><table><caption class="sr-only">Editable product data with validation status</caption><thead><tr><th scope="col">ROW</th><th scope="col">SKU</th><th scope="col">PRODUCT TITLE</th><th scope="col">PRICE</th><th scope="col">STATUS</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="products"></tbody></table><p id="empty" class="empty" hidden>No products to show.</p></div>
-          <div class="table-footer"><span><i class="legend-dot"></i> Highlighted fields need a quick fix</span><span id="showing">0 products</span></div>
+      <aside class="source panel" aria-labelledby="source-title">
+        <h2 id="source-title">Source file</h2>
+        <label class="upload" for="csv-file">
+          <span class="upload-icon" aria-hidden="true">↑</span>
+          <strong>Choose a CSV file</strong>
+          <span>UTF-8, up to 2 MB</span>
+          <input id="csv-file" type="file" accept=".csv,text/csv">
+        </label>
+        <label class="paste-label" for="csv-text">Or paste CSV</label>
+        <textarea id="csv-text" spellcheck="false" placeholder="SKU,Title,Price&#10;MUG-01,Everyday mug,18.00"></textarea>
+        <div class="source-actions">
+          <button id="audit" class="primary">Check pasted CSV</button>
+          <button id="sample" class="text-button">Load sample</button>
         </div>
-        <div class="export-bar"><div><strong id="export-title">A little cleanup, then you’re ready.</strong><p id="export-message">Resolve the highlighted fields to unlock your validated CSV.</p></div><button id="export" class="primary" disabled>↓ <span>Export clean CSV</span></button></div><p id="announcement" class="sr-only" role="status"></p>
-        <p class="export-note">Export keeps your columns, trims key fields and formats prices to 2 decimals.<br>Formula-like text is prefixed with an apostrophe for safer spreadsheet opening.</p>
+        <p id="source-error" class="error" role="alert" hidden></p>
+        <p id="source-message" class="source-message" aria-live="polite"></p>
+        <details>
+          <summary>Accepted columns</summary>
+          <p>Include a SKU, title and price. Common aliases include Stock Code, Product Name and Regular Price.</p>
+          <p>Enter a price such as 24.50. Each product needs its own SKU. The checker compares both the original SKU and the value it would export.</p>
+          <p>Extra columns stay in their original order. Check your store's required columns before importing.</p>
+        </details>
+        <p class="privacy">Files and edits stay in this tab. Reloading a source discards its edits.</p>
+      </aside>
+      <section class="review" aria-labelledby="checklist-title">
+        <div class="stats" aria-label="Catalog summary">
+          <div class="stat"><strong id="total">0</strong><span>Products</span></div>
+          <div class="stat flagged"><strong id="flagged">0</strong><span>Need attention</span></div>
+          <div class="stat ready"><strong id="ready">0</strong><span>Ready to export</span></div>
+        </div>
+        <div class="panel checklist">
+          <div class="review-heading">
+            <div><h2 id="checklist-title">Product checklist</h2><p id="filename"></p></div>
+            <span class="edit-hint">Leave a field to save its edit</span>
+          </div>
+          <div class="tabs" role="group" aria-label="Filter products">
+            <button id="all-tab" aria-pressed="true">All products <span id="all-count">0</span></button>
+            <button id="issues-tab" aria-pressed="false">Needs attention <span id="attention-count">0</span></button>
+          </div>
+          <p class="mobile-table-note">Scroll across for price and status.</p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Editable product data and the checks each row needs</caption>
+              <thead><tr>
+                <th scope="col">Row</th><th scope="col">SKU</th><th scope="col">Product title</th>
+                <th scope="col">Price</th><th scope="col">Status</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr></thead>
+              <tbody id="products"></tbody>
+            </table>
+          </div>
+          <p id="empty" class="empty" hidden></p>
+          <div class="table-footer">
+            <span id="showing"></span>
+            <div id="pagination" role="group" aria-label="Product pages" hidden>
+              <button id="previous">Previous</button><button id="next">Next</button>
+            </div>
+          </div>
+        </div>
+        <div class="export-bar">
+          <p id="export-message"></p>
+          <button id="export" class="primary" disabled>Download CSV</button>
+        </div>
+        <details class="export-details">
+          <summary>What changes on export?</summary>
+          <p>Export trims the SKU, title and price, formats prices to two decimal places, and keeps extra columns. Formula-like text gets a leading apostrophe for spreadsheet use. Review these values before importing into your store.</p>
+        </details>
+        <p id="announcement" class="sr-only" role="status"></p>
       </section>
     </div>
-    <footer><span>IMPORT CHECK <i>/</i> Small tools. Better workflows.</span><span>Independent concept demo · Sample data is fictional</span></footer>
+    <footer>Independent portfolio demo with fictional sample products.</footer>
   </main>
 </body>
 </html>

@@ -53,3 +53,26 @@ test('export neutralizes formula-like text in headers and cells', () => {
   const rows = parseCSV(exportCSV(data));
   assert.equal(rows[0][3], "'=note"); assert.equal(rows[1][1], "'=SUM(A1)"); assert.equal(rows[1][3], "'  @danger");
 });
+
+test('records a quoted empty field so a product with the wrong width is rejected', () => {
+  assert.deepEqual(parseCSV('a\n\n""\n"  "\n  \n'), [['a'], [''], ['  '], ['  ']]);
+  assert.throws(() => importCSV('SKU,Title,Price\nA,Tea,1\n""\nB,Cup,2'), /row 2 has 1 field/i);
+});
+
+test('blocks SKUs that would collide after export and unlocks when corrected', () => {
+  const data = importCSV("SKU,Title,Price\n -A ,Tea,1\n'-a,Cup,2");
+  assert.deepEqual(validate(data).map(row => row.issues[0]?.code), ['export-sku-collision', 'export-sku-collision']);
+  assert.throws(() => exportCSV(data));
+  data.records[1].cells[0] = 'B';
+  const back = importCSV(exportCSV(data));
+  assert.deepEqual(back.records.map(row => row.cells[0]), ["'-A", 'B']);
+  assert.ok(validate(back).every(row => row.issues.length === 0));
+});
+
+test('rejects header collisions and changes to required aliases caused by export', () => {
+  assert.throws(() => importCSV("SKU,Title,Price,-Other,'-Other\nA,Tea,1,X,Y"), /export/i);
+  assert.throws(() => importCSV('-SKU,Title,Price\nA,Tea,1'), /export/i);
+  assert.throws(() => importCSV('\tSKU,Title,Price\nA,Tea,1'), /export/i);
+  const data = importCSV('Product-SKU,Title,Price,-Notes\nA,Tea,1,lunch');
+  assert.deepEqual(importCSV(exportCSV(data)).columns, data.columns);
+});

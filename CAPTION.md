@@ -1,5 +1,5 @@
-# Import Check — Product CSV Cleanup Before a Store Migration
+# Product CSV cleanup with Import Check
 
-A browser-based tool for small businesses preparing product data for a new store. Upload or paste a CSV, find duplicate SKUs, missing titles and invalid prices, correct the records in an editable checklist, and export a validated file. Quoted fields, Unicode and common header aliases are supported. Processing stays entirely in the browser. Independent concept demo using fictional sample products.
+Two mugs share a SKU, a bowl's price reads "twenty-four", and a vase is missing its title. This browser tool flags all four affected rows in a seven-product sample catalog. Edit the fields and download the corrected CSV with the original columns intact. You can also check your own file without uploading it to a server.
 
-Cover: `cover.png` · 1600 × 1200 · captured directly from the working demo.
+Independent portfolio demo with fictional products. The cover shows the working checklist.

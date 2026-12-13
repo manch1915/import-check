@@ -1,28 +1,27 @@
-# Verification — 14 December 2026
+# Verification on 14 December 2026
 
-## Executed
+## Recorded runs
 
-- `npm test`: 12 tests passed, 0 failures. CSV quoting/newlines/BOM/Unicode, empty records, aliases, malformed structures, duplicate/missing values, price rules, safe export, exact decimal formatting and round trips.
-- `npm run check`: core.js and app.js parsed successfully with Node 22.23.1.
-- `node browser-smoke.cjs`: passed using local playwright-core 1.64.1 and headless Chromium (installed build 1248). No backend or native application was used.
-- Browser smoke checks: sample statistics (7 total, 4 flagged, 3 ready); filters; three corrections clearing all issues; downloaded CSV contents; sample reset; malformed input retaining previous review; Unicode file upload with header aliases; remove final record disabling export; HTML-like product values rendered as plain text; edit-to-edit focus preserved; 390 px page without horizontal overflow; table horizontal scrolling.
-- Observed 0 page errors and 0 HTTP(S) requests throughout desktop verification. Input and edits remain in page memory; no storage or external services are used.
-- Captured `cover.png` at 1600 × 1200 and `mobile.png` at 390 px width in the background browser.
+| Check | Result |
+| --- | --- |
+| Node 22.23.1 unit suite | All 15 tests passed. The three new regression tests also failed against the original implementation before the fixes. |
+| JavaScript syntax | Node parsed the runtime scripts and browser test script. |
+| Headless browser suite | Playwright 1.65.0 with WebKit 27.2, build 2388 on Windows. All assertions passed. The suite observed zero page errors and zero HTTP or HTTPS requests. |
+| Independent file upload | A Python Playwright check uploaded a 168,977-byte UTF-8 CSV through the file picker. It checked duplicates across the first and last rows, corrected them and read all 5,000 downloaded records with Python's CSV reader. A quoted title, a multiline extra column and a 16-digit price retained their values. |
 
-## Interface inspection
+## Cases exercised
 
-Full scope: the static HTML/CSS/JavaScript page, sample, error, valid, empty, and filtered states. Existing convention: plain CSS; no UI framework.
+- Checked duplicate SKUs in the source and in the exported form. Correcting the conflicting SKU unlocked an export that passed reimport.
+- Rejected ambiguous headers, collisions after the spreadsheet prefix was added and aliases whose exported headers would change meaning. Empty physical lines were skipped, while an explicitly quoted empty record triggered the width check.
+- Edited a title containing a quoted CRLF and verified the full title and untouched extra field in the download.
+- Fixed sample rows under **Needs attention**, introduced a new conflict with a previously hidden row, and checked membership and counts after each edit. Keyboard focus moved to a remaining control when a row left the filter.
+- Kept the last successful checklist after a malformed CSV, a file with invalid UTF-8, a file over 2 MiB and a file with 5,001 products. A delayed read completed after **Load sample** and the sample stayed selected.
+- Tested a markup-like title as plain text, row removal, the empty checklist, file picker aliases, all seven sample records and the download filename.
 
-| Category | Evidence inspected | Result |
-| --- | --- | --- |
-| Typography | Desktop/mobile rendered screenshots; wrapping, counters and labels | Clear |
-| Surfaces | Source card, CSV review, status badges, responsive grid and table | Fixed mobile grid overflow and clipping |
-| Animations | CSS transitions limited to button color and press; reduced-motion rule | No staged animation; no animation library |
-| Icons | Inline text symbols for upload, readiness, remove and export; accessible control labels | Clear |
-| Performance | No fonts, packages or requests at runtime; 2 MB / 5,000-product bounds | Clear for tested small files |
+## Performance and display
 
-Considered and rejected: a chart would repeat the three status counters; auto-correcting duplicate SKUs could change product identity; adding a destination-store selector would imply unimplemented platform validation.
+At 5,000 products the synchronous check and initial render took 239 ms in one local WebKit run. Five edits took 4, 6, 4, 4 and 3 ms. The original implementation took 23,594 ms for one edit on the same machine. The checklist now renders up to 50 rows at once. The tests checked navigation and duplicate detection across pages.
 
-Review boundary: Chromium desktop/mobile emulation only. Not verified in Firefox, Safari, a physical mobile device, a screen reader, or with a full 5,000-product file. The page uses native controls and visible focus outlines, but no formal accessibility certification is claimed. Store-specific compatibility remains outside scope.
+Measured text contrast was 6.25:1 for column headings, 6.63:1 for the ready label and 6.01:1 for the invalid-field placeholder. At widths of 320, 390 and 768 CSS pixels, the document stayed within the viewport. The table scrolled horizontally at mobile width.
 
-Verdict: Approve for the stated portfolio-demo scope. Unverified checks are listed above.
+The desktop cover came directly from a 1,200 by 1,000 CSS-pixel viewport. WebKit produced a 1,600 by 1,334 PNG. A 360 by 300 center-crop preview retained the title and working checklist. The mobile capture shows the issue filter at 390 CSS pixels. This run covered Windows WebKit and mobile-width emulation. Real-device and screen-reader checks remain open.

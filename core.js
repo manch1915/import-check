@@ -10,8 +10,10 @@
     const text = String(source).replace(/^\uFEFF/, '');
     const rows = []; let row = [], field = '', state = 'start';
     function finishRow() {
-      row.push(field);
-      if (row.length > 1 || row[0].trim() !== '') rows.push(row);
+      if (row.length || state !== 'start') {
+        row.push(field);
+        rows.push(row);
+      }
       row = []; field = ''; state = 'start';
     }
     for (let i = 0; i < text.length; i++) {
@@ -50,7 +52,20 @@
       columns[key] = matches[0];
     }
     const names = headers.map(headerKey);
-    if (names.some((name, i) => !name || names.indexOf(name) !== i)) throw new Error('Headers must be non-empty and unique.');
+    if (names.includes('') || new Set(names).size !== names.length) throw new Error('Give each column a unique, non-empty header.');
+    const exportNames = headers.map(value => headerKey(spreadsheetText(value)));
+    const firstColumn = new Map();
+    for (const [index, name] of exportNames.entries()) {
+      if (firstColumn.has(name)) {
+        throw new Error('Columns ' + (firstColumn.get(name) + 1) + ' and ' + (index + 1) + ' would share a header on export. Rename one in the source CSV.');
+      }
+      firstColumn.set(name, index);
+    }
+    for (const [field, index] of Object.entries(columns)) {
+      if (!aliases[field].includes(exportNames[index])) {
+        throw new Error('Rename column ' + (index + 1) + ' to ' + aliases[field][0].toUpperCase() + ' so its header can be recognized after export.');
+      }
+    }
     data.forEach((row, i) => {
       if (row.length !== headers.length) throw new Error(`Product row ${i + 1} has ${row.length} fields; expected ${headers.length}. Check commas and quotes.`);
     });
@@ -60,24 +75,33 @@
   function validate(dataset) {
     const { columns, records } = dataset;
     const counts = new Map();
+    const exportCounts = new Map();
     records.forEach(({ cells }) => {
-      const key = skuKey(cells[columns.sku]);
-      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+      const value = cells[columns.sku].trim();
+      const original = skuKey(value);
+      const exported = skuKey(spreadsheetText(value));
+      counts.set(original, (counts.get(original) || 0) + 1);
+      exportCounts.set(exported, (exportCounts.get(exported) || 0) + 1);
     });
     return records.map(record => {
       const issues = [];
       const sku = skuKey(record.cells[columns.sku]);
       if (!sku) issues.push({ field: 'sku', code: 'missing-sku', message: 'Add a SKU' });
       else if (counts.get(sku) > 1) issues.push({ field: 'sku', code: 'duplicate-sku', message: 'Duplicate SKU' });
+      else if (exportCounts.get(skuKey(spreadsheetText(record.cells[columns.sku].trim()))) > 1) {
+        issues.push({ field: 'sku', code: 'export-sku-collision', message: 'Same SKU on export' });
+      }
       if (!record.cells[columns.title].trim()) issues.push({ field: 'title', code: 'missing-title', message: 'Add a title' });
       if (!/^\d+(?:\.\d{1,2})?$/.test(record.cells[columns.price].trim())) issues.push({ field: 'price', code: 'invalid-price', message: 'Use a price like 24.50' });
       return { ...record, issues };
     });
   }
-  function safeCell(value) {
+  function spreadsheetText(value) {
     // Spreadsheet apps may execute formula-like text, even inside CSV quotes.
-    const safe = /^[\s]*[=+\-@]/.test(value) || /^[\t\r]/.test(value) ? "'" + value : value;
-    return '"' + safe.replace(/"/g, '""') + '"';
+    return /^\s*[=+\-@]/.test(value) || /^[\t\r]/.test(value) ? "'" + value : value;
+  }
+  function safeCell(value) {
+    return '"' + spreadsheetText(value).replace(/"/g, '""') + '"';
   }
   function exportCSV(dataset) {
     if (!dataset.records.length || validate(dataset).some(record => record.issues.length)) throw new Error('Resolve all issues before exporting.');
