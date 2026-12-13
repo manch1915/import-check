@@ -1,0 +1,7 @@
+{
+  "name": "import-check-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-local CSV quality check portfolio demo",
+  "scripts": { "test": "node --test core.test.cjs", "check": "node --check core.js && node --check app.js" }
+}
